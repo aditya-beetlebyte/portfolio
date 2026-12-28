@@ -70,6 +70,17 @@ export default function Hero({ ready }) {
         yPercent: -25, ease: 'none',
         scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true },
       });
+      const mm = gsap.matchMedia();
+      mm.add('(max-width: 1023px)', () => {
+        gsap.fromTo('.stage__browser', { y: 16 }, {
+          y: -8, ease: 'none',
+          scrollTrigger: { trigger: root.current, start: 'top 70%', end: 'bottom top', scrub: 0.6 },
+        });
+        gsap.fromTo('.stage__mini', { y: 24 }, {
+          y: -6, ease: 'none',
+          scrollTrigger: { trigger: root.current, start: 'top 70%', end: 'bottom top', scrub: 0.6 },
+        });
+      });
     }, root);
     return () => ctx.revert();
   }, []);

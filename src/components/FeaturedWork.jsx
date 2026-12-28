@@ -104,9 +104,54 @@ export default function FeaturedWork({ onOpen, onAskProject, onPreview }) {
         return () => gsap.ticker.remove(check);
       });
       mm.add('(max-width: 1023px)', () => {
-        const st = ScrollTrigger.create({ trigger: root.current, start: 'top bottom', end: 'bottom top', onUpdate: check, onRefresh: check });
-        check();
-        return () => st.kill();
+        const scroller = track.current;
+        const counter = root.current.querySelector('.fw__counter b');
+        const bar = root.current.querySelector('.fw__progress i');
+        const sync = () => {
+          const mid = scroller.scrollLeft + scroller.clientWidth / 2;
+          let active = 0;
+          let nearest = Infinity;
+          panels.forEach((panel, i) => {
+            const center = panel.offsetLeft + panel.offsetWidth / 2;
+            const dist = Math.abs(center - mid);
+            const closeness = 1 - Math.min(dist / (panel.offsetWidth * 0.85), 1);
+            gsap.to(panel, { scale: 0.9 + closeness * 0.1, duration: 0.45, overwrite: 'auto', ease: 'power3.out' });
+            if (dist < nearest) {
+              nearest = dist;
+              active = i;
+            }
+            if (closeness > 0.72 && intros[i].progress() === 0) intros[i].play();
+          });
+          if (counter) counter.textContent = String(active + 1).padStart(2, '0');
+          if (bar) gsap.set(bar, { scaleX: panels.length > 1 ? active / (panels.length - 1) : 1 });
+        };
+        scroller.addEventListener('scroll', sync, { passive: true });
+        sync();
+        const hint = root.current.querySelector('.fw__hint');
+        const arrow = hint?.querySelector('.fw__hint-arrow');
+        if (arrow && !reduceMotion) {
+          gsap.to(arrow, { x: 7, duration: 0.55, ease: 'power1.inOut', yoyo: true, repeat: -1 });
+        }
+        let nudging = true;
+        if (!reduceMotion) {
+          gsap.to(scroller, {
+            scrollLeft: Math.min(72, scroller.scrollWidth * 0.08),
+            duration: 0.55, ease: 'power2.inOut', yoyo: true, repeat: 1, delay: 0.35,
+            onComplete: () => { nudging = false; },
+          });
+        } else {
+          nudging = false;
+        }
+        const hideHint = () => {
+          if (nudging || scroller.scrollLeft < 24 || !hint) return;
+          gsap.to(hint, { autoAlpha: 0, duration: 0.3, onComplete: () => hint.remove() });
+          scroller.removeEventListener('scroll', hideHint);
+        };
+        scroller.addEventListener('scroll', hideHint, { passive: true });
+        return () => {
+          scroller.removeEventListener('scroll', sync);
+          scroller.removeEventListener('scroll', hideHint);
+        };
       });
     }, root);
     return () => ctx.revert();
@@ -179,6 +224,7 @@ export default function FeaturedWork({ onOpen, onAskProject, onPreview }) {
             </article>
           ))}
         </div>
+        <p className="fw__hint mono">Swipe <i className="fw__hint-arrow" aria-hidden="true">→</i> more projects</p>
         <div className="fw__progress" aria-hidden="true"><i /></div>
       </div>
     </section>
